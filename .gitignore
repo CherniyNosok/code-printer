@@ -1,0 +1,8 @@
+binaries
+build
+dist
+venv
+prints
+app.spec
+Dockerfile
+requirements.txt

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отправка на печать</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            width: 100%;
+            max-width: 100%;
+            min-width: 100%;
+            min-height: 400px;
+            padding: 10px;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            background-color: #f9f9f9;
+            display: none;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="content">
+        <h1>Отправка кода программы на печать</h1>
+        <div id="status-message" class="message"></div>
+
+        <form id="print-form">
+            <label for="team_id">Номер команды (Team ID):</label>
+            <input type="text" id="team_id" name="team_id" required maxlength="10">
+
+            <label for="code">Код программы:</label>
+            <textarea id="code" name="code" required></textarea>
+
+            <button type="submit" id="print-button">Печать</button>
+        </form>
+    </div>
+
+    <script>
+        const form = document.getElementById('print-form');
+        const statusMessage = document.getElementById('status-message');
+        const printButton = document.getElementById('print-button');
+
+        form.addEventListener('submit', function(event) {
+            event.preventDefault();
+
+            const teamId = document.getElementById('team_id').value.trim();
+            const codeText = document.getElementById('code').value.trim();
+
+            if (!teamId || !codeText) {
+                statusMessage.textContent = 'Ошибка: Пожалуйста, заполните оба поля.';
+                statusMessage.className = 'message error';
+                statusMessage.style.display = 'block';
+                return;
+            }
+
+            statusMessage.textContent = 'Отправка...';
+            statusMessage.className = 'message';
+            statusMessage.style.display = 'block';
+            printButton.disabled = true;
+
+            fetch('/print', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    team_id: teamId,
+                    code: codeText
+                }),
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    statusMessage.textContent = `Заявка на печать для ${data.team_id} отправлена.`;
+                    statusMessage.className = 'message';
+                } else {
+                    statusMessage.textContent = `Ошибка печати: ${data.message || 'Неизвестная ошибка.'}`;
+                    statusMessage.className = 'message error';
+                }
+            })
+            .catch((error) => {
+                console.error('Ошибка:', error);
+                statusMessage.textContent = 'Сетевая ошибка при отправке запроса.';
+                statusMessage.className = 'message error';
+            })
+            .finally(() => {
+                printButton.disabled = false;
+                statusMessage.style.display = 'block';
+            });
+        });
+    </script>
+</body>
+</html>
