@@ -1,10 +1,11 @@
 import os
-import json
 import subprocess
 from flask import Flask, render_template, request, jsonify
 from weasyprint import HTML, CSS
 from weasyprint.text.fonts import FontConfiguration
 from datetime import datetime
+import win32api
+import win32print
 
 app = Flask(__name__)
 font_config = FontConfiguration()
@@ -94,8 +95,25 @@ def send_to_default_printer(pdf_bytes: bytes, filename: str) -> bool:
         print(f"DEBUG: PDF сохранен как {temp_path}. Попытка печати...")
 
         if os.name == 'nt': # Windows
-            os.startfile(temp_path)
-            #subprocess.run(['start', temp_path], check=True, shell=True)
+            try:
+                printer_name = win32print.GetDefaultPrinter()
+                
+                hPrinter = win32print.OpenPrinter(printer_name)
+                try:
+                    hJob = win32print.StartDocPrinter(hPrinter, 1, (filename, None, "RAW"))
+                    win32print.StartPagePrinter(hPrinter)
+                    
+                    with open(temp_path, "rb") as f:
+                        pdf_data = f.read()
+                        win32print.WritePrinter(hPrinter, pdf_data)
+                        
+                    win32print.EndPagePrinter(hPrinter)
+                    win32print.EndDocPrinter(hPrinter)
+                finally:
+                    win32print.ClosePrinter(hPrinter)
+                        
+            except Exception as e:
+                print(f"ERROR: Ошибка прямой печати через win32print: {e}")
         elif os.uname()[0] == 'Linux':
             subprocess.run(['lpr', temp_path], check=True)
         elif os.uname()[0] == 'Darwin': #MacOS
